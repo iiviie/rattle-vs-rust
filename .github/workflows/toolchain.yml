@@ -1,0 +1,303 @@
+# Builds the Rattle compiler from source, as Rattle's own bootstrap.sh does, split across free public runners.
+# That script asks for 12 cores, 32 GiB and four to six hours in one go. A runner has 4 cores, 16 GiB and six hours.
+name: toolchain
+on:
+  workflow_dispatch:
+    inputs:
+      phases:
+        description: which phases to run, each with a space on both sides
+        default: ' setup parse names mir survey piece stage1 stage2 stage4 stage5 '
+      from_run:
+        description: the run that has the results of the phases before those
+        default: ''
+permissions:
+  contents: read
+  actions: read
+jobs:
+  setup:
+    if: ${{ !cancelled() && !failure() && contains(inputs.phases, ' setup ') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 358
+    steps:
+      - uses: actions/checkout@v4
+      - run: ci/runner.sh 16G
+      - run: ci/fetch.sh
+      - run: time timeout 5h ci/bootstrap.sh setup
+      - run: ci/state.sh save /tmp/a-setup.tar.zst
+      - uses: actions/upload-artifact@v4
+        with:
+          name: a-setup
+          path: /tmp/a-setup.tar.zst
+          compression-level: 0
+          retention-days: 30
+
+  parse:
+    if: ${{ !cancelled() && !failure() && contains(inputs.phases, ' parse ') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 358
+    needs: [setup]
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v4
+      - run: ci/runner.sh 16G
+      - run: ci/fetch.sh
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: a-setup
+          path: /tmp/state
+          merge-multiple: true
+          run-id: ${{ contains(inputs.phases, ' setup ') && github.run_id || inputs.from_run }}
+          github-token: ${{ github.token }}
+      - run: ls -l /tmp/state && ci/state.sh load $(ls /tmp/state/*.tar.zst | sort)
+      - run: touch /tmp/marker && sleep 1
+      - run: time timeout 5h ci/bootstrap.sh parse ${{ matrix.shard }} 10
+      - run: ci/state.sh save-new /tmp/b-parse-${{ matrix.shard }}.tar.zst /tmp/marker
+      - uses: actions/upload-artifact@v4
+        with:
+          name: b-parse-${{ matrix.shard }}
+          path: /tmp/b-parse-${{ matrix.shard }}.tar.zst
+          compression-level: 0
+          retention-days: 30
+
+  names:
+    if: ${{ !cancelled() && !failure() && contains(inputs.phases, ' names ') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 358
+    needs: [setup, parse]
+    steps:
+      - uses: actions/checkout@v4
+      - run: ci/runner.sh 24G
+      - run: ci/fetch.sh
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: a-setup
+          path: /tmp/state
+          merge-multiple: true
+          run-id: ${{ contains(inputs.phases, ' setup ') && github.run_id || inputs.from_run }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: b-parse-*
+          path: /tmp/state
+          merge-multiple: true
+          run-id: ${{ contains(inputs.phases, ' parse ') && github.run_id || inputs.from_run }}
+          github-token: ${{ github.token }}
+      - run: ls -l /tmp/state && ci/state.sh load $(ls /tmp/state/*.tar.zst | sort)
+      - run: time timeout 5h ci/bootstrap.sh names
+      - run: ci/state.sh save /tmp/c-names.tar.zst
+      - uses: actions/upload-artifact@v4
+        with:
+          name: c-names
+          path: /tmp/c-names.tar.zst
+          compression-level: 0
+          retention-days: 30
+
+  mir:
+    if: ${{ !cancelled() && !failure() && contains(inputs.phases, ' mir ') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 358
+    needs: [names]
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v4
+      - run: ci/runner.sh 16G
+      - run: ci/fetch.sh
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: c-names
+          path: /tmp/state
+          merge-multiple: true
+          run-id: ${{ contains(inputs.phases, ' names ') && github.run_id || inputs.from_run }}
+          github-token: ${{ github.token }}
+      - run: ls -l /tmp/state && ci/state.sh load $(ls /tmp/state/*.tar.zst | sort)
+      - run: touch /tmp/marker && sleep 1
+      - run: time timeout 5h ci/bootstrap.sh mir ${{ matrix.shard }} 16
+      - run: ci/state.sh save-new /tmp/d-mir-${{ matrix.shard }}.tar.zst /tmp/marker
+      - uses: actions/upload-artifact@v4
+        with:
+          name: d-mir-${{ matrix.shard }}
+          path: /tmp/d-mir-${{ matrix.shard }}.tar.zst
+          compression-level: 0
+          retention-days: 30
+
+  survey:
+    if: ${{ !cancelled() && !failure() && contains(inputs.phases, ' survey ') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 358
+    needs: [names, mir]
+    steps:
+      - uses: actions/checkout@v4
+      - run: ci/runner.sh 16G
+      - run: ci/fetch.sh
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: c-names
+          path: /tmp/state
+          merge-multiple: true
+          run-id: ${{ contains(inputs.phases, ' names ') && github.run_id || inputs.from_run }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: d-mir-*
+          path: /tmp/state
+          merge-multiple: true
+          run-id: ${{ contains(inputs.phases, ' mir ') && github.run_id || inputs.from_run }}
+          github-token: ${{ github.token }}
+      - run: ls -l /tmp/state && ci/state.sh load $(ls /tmp/state/*.tar.zst | sort)
+      - run: time timeout 5h ci/bootstrap.sh survey
+      - run: ci/state.sh save /tmp/e-survey.tar.zst
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e-survey
+          path: /tmp/e-survey.tar.zst
+          compression-level: 0
+          retention-days: 30
+
+  piece:
+    if: ${{ !cancelled() && !failure() && contains(inputs.phases, ' piece ') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 358
+    needs: [survey]
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v4
+      - run: ci/runner.sh 16G
+      - run: ci/fetch.sh
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: e-survey
+          path: /tmp/state
+          merge-multiple: true
+          run-id: ${{ contains(inputs.phases, ' survey ') && github.run_id || inputs.from_run }}
+          github-token: ${{ github.token }}
+      - run: ls -l /tmp/state && ci/state.sh load $(ls /tmp/state/*.tar.zst | sort)
+      - run: touch /tmp/marker && sleep 1
+      - run: time timeout 5h ci/bootstrap.sh piece ${{ matrix.shard }} 10
+      - run: ci/state.sh save-new /tmp/f-piece-${{ matrix.shard }}.tar.zst /tmp/marker
+      - uses: actions/upload-artifact@v4
+        with:
+          name: f-piece-${{ matrix.shard }}
+          path: /tmp/f-piece-${{ matrix.shard }}.tar.zst
+          compression-level: 0
+          retention-days: 30
+
+  stage1:
+    if: ${{ !cancelled() && !failure() && contains(inputs.phases, ' stage1 ') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 358
+    needs: [survey, piece]
+    steps:
+      - uses: actions/checkout@v4
+      - run: ci/runner.sh 16G
+      - run: ci/fetch.sh
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: e-survey
+          path: /tmp/state
+          merge-multiple: true
+          run-id: ${{ contains(inputs.phases, ' survey ') && github.run_id || inputs.from_run }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: f-piece-*
+          path: /tmp/state
+          merge-multiple: true
+          run-id: ${{ contains(inputs.phases, ' piece ') && github.run_id || inputs.from_run }}
+          github-token: ${{ github.token }}
+      - run: ls -l /tmp/state && ci/state.sh load $(ls /tmp/state/*.tar.zst | sort)
+      - run: time timeout 5h ci/bootstrap.sh stage1
+      - run: ci/state.sh save /tmp/g-stage1.tar.zst
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g-stage1
+          path: /tmp/g-stage1.tar.zst
+          compression-level: 0
+          retention-days: 30
+
+  stage2:
+    if: ${{ !cancelled() && !failure() && contains(inputs.phases, ' stage2 ') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 358
+    needs: [stage1]
+    steps:
+      - uses: actions/checkout@v4
+      - run: ci/runner.sh 24G
+      - run: ci/fetch.sh
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: g-stage1
+          path: /tmp/state
+          merge-multiple: true
+          run-id: ${{ contains(inputs.phases, ' stage1 ') && github.run_id || inputs.from_run }}
+          github-token: ${{ github.token }}
+      - run: ls -l /tmp/state && ci/state.sh load $(ls /tmp/state/*.tar.zst | sort)
+      - run: time timeout 5h ci/bootstrap.sh stage2
+      - run: time timeout 3h ci/bootstrap.sh stage3
+      - run: cd ~/rattle/rattle && tar --zstd -cf /tmp/h-stage3.tar.zst build/stage3/rattle build/cargo/x86_64-unknown-linux-musl/release/image
+      - uses: actions/upload-artifact@v4
+        with:
+          name: h-stage3
+          path: /tmp/h-stage3.tar.zst
+          compression-level: 0
+          retention-days: 30
+
+  stage4:
+    if: ${{ !cancelled() && !failure() && contains(inputs.phases, ' stage4 ') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 358
+    needs: [stage2]
+    steps:
+      - uses: actions/checkout@v4
+      - run: ci/runner.sh 24G
+      - run: ci/fetch.sh
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: h-stage3
+          path: /tmp/state
+          merge-multiple: true
+          run-id: ${{ contains(inputs.phases, ' stage2 ') && github.run_id || inputs.from_run }}
+          github-token: ${{ github.token }}
+      - run: ls -l /tmp/state && ci/state.sh load $(ls /tmp/state/*.tar.zst | sort)
+      - run: time timeout 5h ci/bootstrap.sh stage4
+      - run: cd ~/rattle/rattle && sha256sum build/stage*/rattle && tar --zstd -cf /tmp/i-stage4.tar.zst build/stage4/rattle build/cargo/x86_64-unknown-linux-musl/release/image
+      - uses: actions/upload-artifact@v4
+        with:
+          name: i-stage4
+          path: /tmp/i-stage4.tar.zst
+          compression-level: 0
+          retention-days: 90
+
+  stage5:
+    if: ${{ !cancelled() && !failure() && contains(inputs.phases, ' stage5 ') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 358
+    needs: [stage4]
+    steps:
+      - uses: actions/checkout@v4
+      - run: ci/runner.sh 24G
+      - run: ci/fetch.sh
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: i-stage4
+          path: /tmp/state
+          merge-multiple: true
+          run-id: ${{ contains(inputs.phases, ' stage4 ') && github.run_id || inputs.from_run }}
+          github-token: ${{ github.token }}
+      - run: ls -l /tmp/state && ci/state.sh load $(ls /tmp/state/*.tar.zst | sort)
+      - run: time timeout 5h ci/bootstrap.sh stage5
+      - run: cd ~/rattle/rattle && sha256sum build/stage*/rattle && tar --zstd -cf /tmp/i-stage5.tar.zst build/stage5/rattle build/cargo/x86_64-unknown-linux-musl/release/image
+      - uses: actions/upload-artifact@v4
+        with:
+          name: i-stage5
+          path: /tmp/i-stage5.tar.zst
+          compression-level: 0
+          retention-days: 90
