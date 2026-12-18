@@ -4,7 +4,7 @@
 Each folder is one machine. Times are compared only within a machine, and then the ratios are averaged."""
 import json, os, statistics as st, sys
 
-NAMES = {"rust-debug": "Rust debug", "rust-release": "Rust release", "rust-tuned": "Rust tuned", "rust-checked": "Rust checked",
+NAMES = {"rust-debug": "Rust debug", "rust-release": "Rust release", "rust-tuned": "Rust tuned", "rust-checked": "Rust checked", "rust-mimalloc": "Rust checked, mimalloc", "rust-static": "Rust checked, static",
          "rattle-dev": "Rattle dev", "rattle-o3": "Rattle O3", "rattle-plain": "Rattle O3, no checks", "rust-axum": "Rust axum",
          "cargo-debug": "cargo build", "cargo-debug-noinfo": "cargo build, no debug info", "cargo-check": "cargo check", "cargo-release": "cargo build --release",
          "rattle-service": "Rattle dev, resident (`--incremental`)"}
@@ -36,7 +36,7 @@ def failures(found):
 def runtime():
     found = load("runtime")
     if not found: return
-    order = ["rust-debug", "rust-release", "rust-tuned", "rust-checked", "rattle-dev", "rattle-o3", "rattle-plain"]
+    order = ["rust-debug", "rust-release", "rust-tuned", "rust-checked", "rust-mimalloc", "rattle-dev", "rattle-o3", "rattle-plain"]
     configs = [c for c in order if any(c in row for it in found for row in it["data"]["programs"].values())]
     programs = list(found[0]["data"]["programs"])
     def cell(program, config, pick):

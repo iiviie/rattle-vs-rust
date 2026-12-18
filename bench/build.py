@@ -21,12 +21,14 @@ def edit(folder, module, value):
 def output_of(program): return run([program])["out"].strip()
 
 class Service:
-    """`rattle build --incremental`, which builds again for each line that it reads and prints `ok`."""
+    """`rattle build --incremental`, which builds once, then again for each line that it reads. It prints `ok` after each."""
     def __init__(self, command):
         self.start = time.perf_counter()
         self.child = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         self.seen = b""
         self.peak = 0
+        if not self.wait(): raise RuntimeError(self.seen.decode()[-2000:])
+        self.first = time.perf_counter() - self.start
     def wait(self):
         while True:
             line = self.child.stdout.readline()
@@ -84,12 +86,16 @@ def main():
                 edit(folder, size // 2, 0)
                 program = f"{folder}/service"
                 service = Service(rattle("rattle-dev", f"{folder}/src/main.rs", program, ["--incremental"]))
-                first = service.build()
-                row["clean"]["rattle-service"] = [first]
+                row["clean"]["rattle-service"] = [service.first]
+                seen = {output_of(program)}
                 for value in range(1, ROUNDS * 2 + 1):
                     edit(folder, size // 2, value)
-                    row["edit"].setdefault("rattle-service", []).append(service.build())
-                    if value in expected: expected[value].add(output_of(program))
+                    taken = service.build(); output = output_of(program)
+                    row["edit"].setdefault("rattle-service", []).append(taken)
+                    # Each edit changes the output, so an old program can't pass for a new one.
+                    if output in seen: raise RuntimeError(f"edit {value} left the program as it was")
+                    seen.add(output)
+                    if value in expected: expected[value].add(output)
                 row["mib"]["rattle-service"] = [service.end()]
             except (RuntimeError, BrokenPipeError) as error: failures[f"{size} service"] = str(error); print(str(error)[-2500:], flush=True)
         wrong = {v: list(s) for v, s in expected.items() if len(s) != 1}

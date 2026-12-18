@@ -62,7 +62,7 @@ jobs:
       - run: ci/setup-bench.sh
       - run: |
           case ${{ github.job }} in
-            runtime) python3 bench/startup.py; python3 bench/runtime.py ;;
+            runtime) sudo apt-get install -y -qq libmimalloc2.0 > /dev/null; python3 bench/startup.py; python3 bench/runtime.py ;;
             build) python3 bench/build.py ;;
             backend) sudo apt-get install -y -qq wrk > /dev/null; python3 bench/backend.py; python3 bench/frontend.py ;;
           esac
