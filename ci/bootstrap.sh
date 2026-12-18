@@ -25,6 +25,7 @@ until_step() {
 }
 
 phase=$1
+case $phase in setup | stage2) (cd ../antt && rustup target add $musl) ;; esac
 case $phase in
   setup) build_antt; generate_sources; bootstrap/mounts/generate.sh; until_step parse -1 1 ;;
   parse) until_step parse "$2" "$3" ;;
