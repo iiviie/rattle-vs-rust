@@ -1,0 +1,95 @@
+# Measures Rattle and Rust on the same machine, in turns. Without `toolchain_run` it measures only Rust, to test itself.
+name: bench
+on:
+  workflow_dispatch:
+    inputs:
+      jobs:
+        description: which to run, each with a space on both sides
+        default: ' runtime build backend '
+      toolchain_run:
+        description: the run of `toolchain` that has the compiler
+        default: ''
+      artifact:
+        description: which of its stages to use
+        default: i-stage4
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pack:
+    if: ${{ inputs.toolchain_run != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - run: ci/runner.sh 16G
+      - run: ci/fetch.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}
+          path: /tmp/state
+          run-id: ${{ inputs.toolchain_run }}
+          github-token: ${{ github.token }}
+      - run: |
+          mkdir -p ~/rattle-toolchain/library /tmp/unpacked
+          tar --zstd -xf /tmp/state/*.tar.zst -C /tmp/unpacked
+          install /tmp/unpacked/build/stage*/rattle ~/rattle-toolchain/rattle
+          ci/library.sh ~/rattle-toolchain/rattle ~/rattle-toolchain/library
+          tar --zstd -cf /tmp/toolchain.tar.zst -C ~ rattle-toolchain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: toolchain
+          path: /tmp/toolchain.tar.zst
+          compression-level: 0
+          retention-days: 90
+
+  runtime:
+    needs: [pack]
+    if: ${{ !cancelled() && !failure() && contains(inputs.jobs, ' runtime ') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2, 3]
+    steps: &measure
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        if: ${{ inputs.toolchain_run != '' }}
+        with:
+          name: toolchain
+          path: /tmp/toolchain
+      - run: ci/setup-bench.sh
+      - run: |
+          case ${{ github.job }} in
+            runtime) python3 bench/startup.py; python3 bench/runtime.py ;;
+            build) python3 bench/build.py ;;
+            backend) sudo apt-get install -y -qq wrk > /dev/null; python3 bench/backend.py; python3 bench/frontend.py ;;
+          esac
+        env:
+          RESULTS: /tmp/results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ github.job }}-${{ matrix.machine }}
+          path: /tmp/results
+  build:
+    needs: [pack]
+    if: ${{ !cancelled() && !failure() && contains(inputs.jobs, ' build ') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2]
+    steps: *measure
+  backend:
+    needs: [pack]
+    if: ${{ !cancelled() && !failure() && contains(inputs.jobs, ' backend ') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2]
+    steps: *measure
