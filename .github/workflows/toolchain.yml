@@ -242,7 +242,7 @@ jobs:
       - run: ls -l /tmp/state && ci/state.sh load $(ls /tmp/state/*.tar.zst | sort)
       - run: time timeout 5h ci/bootstrap.sh stage2
       - run: time timeout 3h ci/bootstrap.sh stage3
-      - run: cd ~/rattle/rattle && tar --zstd -cf /tmp/h-stage3.tar.zst build/stage3/rattle build/cargo/x86_64-unknown-linux-musl/release/image
+      - run: cd ~/rattle/rattle && tar --zstd -cf /tmp/h-stage3.tar.zst build/stage3/rattle build/compiler build/cargo/x86_64-unknown-linux-musl/release/image
       - uses: actions/upload-artifact@v4
         with:
           name: h-stage3
@@ -268,7 +268,7 @@ jobs:
           github-token: ${{ github.token }}
       - run: ls -l /tmp/state && ci/state.sh load $(ls /tmp/state/*.tar.zst | sort)
       - run: time timeout 5h ci/bootstrap.sh stage4
-      - run: cd ~/rattle/rattle && sha256sum build/stage*/rattle && tar --zstd -cf /tmp/i-stage4.tar.zst build/stage4/rattle build/cargo/x86_64-unknown-linux-musl/release/image
+      - run: cd ~/rattle/rattle && sha256sum build/stage*/rattle && tar --zstd -cf /tmp/i-stage4.tar.zst build/stage4/rattle build/compiler build/cargo/x86_64-unknown-linux-musl/release/image
       - uses: actions/upload-artifact@v4
         with:
           name: i-stage4
@@ -294,7 +294,7 @@ jobs:
           github-token: ${{ github.token }}
       - run: ls -l /tmp/state && ci/state.sh load $(ls /tmp/state/*.tar.zst | sort)
       - run: time timeout 5h ci/bootstrap.sh stage5
-      - run: cd ~/rattle/rattle && sha256sum build/stage*/rattle && tar --zstd -cf /tmp/i-stage5.tar.zst build/stage5/rattle build/cargo/x86_64-unknown-linux-musl/release/image
+      - run: cd ~/rattle/rattle && sha256sum build/stage*/rattle && tar --zstd -cf /tmp/i-stage5.tar.zst build/stage5/rattle build/compiler build/cargo/x86_64-unknown-linux-musl/release/image
       - uses: actions/upload-artifact@v4
         with:
           name: i-stage5

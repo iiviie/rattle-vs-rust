@@ -25,7 +25,7 @@ until_step() {
 }
 
 phase=$1
-case $phase in setup | stage2) (cd ../antt && rustup target add $musl) ;; esac
+case $phase in setup | stage2 | stage4 | stage5) (cd ../antt && rustup target add $musl) ;; esac
 case $phase in
   setup) build_antt; generate_sources; bootstrap/mounts/generate.sh; until_step parse -1 1 ;;
   parse) until_step parse "$2" "$3" ;;
@@ -44,6 +44,8 @@ case $phase in
     link build/stage2/rattle build/stage3 rattle --image $image ;;
   stage4 | stage5)
     n=${phase#stage}
+    # Three crates are generated, and the compiler needs their source.
+    [ -e build/compiler/cli/source-hash/src/lib.rt ] || { build_antt; generate_sources; }
     optimize build/stage$((n - 1))/rattle build/$phase -O3 --profile compiler/cli/rattle/profile.txt
     link build/stage$((n - 1))/rattle build/$phase rattle --image $image ;;
   *) echo "unknown phase $phase" >&2; exit 2 ;;
