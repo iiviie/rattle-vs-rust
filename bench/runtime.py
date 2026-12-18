@@ -3,7 +3,7 @@
 import os, sys
 from common import *
 
-PROGRAMS = "nbody spectral mandelbrot fannkuch sieve matmul sha256 sort quicksort hashmap btree trees strings json dispatch threads pathtrace raster ssr vdom".split()
+PROGRAMS = "nbody spectral mandelbrot fannkuch sieve matmul sha256 sort quicksort hashmap samehash btree trees strings json dispatch threads pathtrace raster ssr vdom".split()
 PLAIN = [f[:-3] for f in sorted(os.listdir(os.path.join(HERE, "plain"))) if f.endswith(".rt")]
 ROUNDS, SAMPLES = int(os.environ.get("ROUNDS", 5)), 4
 configs = [c for c in [*RUST, *RATTLES] if c in RUST or os.path.exists(RATTLE)]
