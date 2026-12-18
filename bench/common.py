@@ -2,7 +2,7 @@
 import json, os, shutil, statistics, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-WORK = os.environ.get("WORK", os.path.join(HERE, "..", "build"))
+WORK = os.path.abspath(os.environ.get("WORK", os.path.join(HERE, "..", "build")))
 TOOLCHAIN = os.environ.get("RATTLE_TOOLCHAIN", os.path.expanduser("~/rattle-toolchain"))
 RATTLE = os.path.join(TOOLCHAIN, "rattle")
 LIBRARY = os.path.join(TOOLCHAIN, "library")
@@ -30,18 +30,22 @@ def rattle(config, source, output, extra=()):
 def compile_command(config, source, output):
     return rustc(config, source, output) if config in RUST else rattle(config, source, output)
 
+def launcher():
+    path = os.path.join(os.path.abspath(WORK), "launch")
+    if not os.path.exists(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        subprocess.run(["cc", "-O2", "-o", path, f"{HERE}/launch.c"], check=True)
+    return path
+
 def run(command, **options):
     """Returns the seconds of wall time, the peak resident MiB of its largest process, its CPU seconds and its output."""
-    start = time.perf_counter()
-    child = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **options)
-    output = child.stdout.read()
-    _, status, usage = os.wait4(child.pid, 0)
-    wall = time.perf_counter() - start
-    child.returncode = os.waitstatus_to_exitcode(status)
-    text = output.decode("utf-8", "replace")
-    if child.returncode != 0:
-        raise RuntimeError(f"{' '.join(command)[:300]}\nexited with {child.returncode}\n{text[-3000:]}")
-    return {"wall": wall, "mib": usage.ru_maxrss / 1024, "cpu": usage.ru_utime + usage.ru_stime, "out": text}
+    report = os.path.join(os.path.abspath(WORK), f"report-{os.getpid()}")
+    done = subprocess.run([launcher(), report, *command], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **options)
+    text = done.stdout.decode("utf-8", "replace")
+    if done.returncode: raise RuntimeError(f"the launcher failed: {text}")
+    wall, peak, cpu, status = map(int, open(report).read().split())
+    if status: raise RuntimeError(f"{' '.join(command)[:300]}\nexited with {status}\n{text[-3000:]}")
+    return {"wall": wall / 1e9, "mib": peak / (1024 if sys.platform == "linux" else 1 << 20), "cpu": cpu / 1e6, "out": text}
 
 def summary(values):
     values = sorted(values)

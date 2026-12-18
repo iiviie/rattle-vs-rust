@@ -6,9 +6,10 @@ from common import *
 SIZES = [int(n) for n in os.environ.get("MODULES", "10,50,200").split(",")]
 ROUNDS = int(os.environ.get("ROUNDS", 5))
 CARGO = {
-    "cargo-debug": (["build"], {}),
-    "cargo-debug-noinfo": (["build"], {"CARGO_PROFILE_DEV_DEBUG": "0"}),  # Rattle writes no debug information either
-    "cargo-check": (["check"], {}),
+    # Cargo leaves this off on a CI machine, where a developer's has it on.
+    "cargo-debug": (["build"], {"CARGO_INCREMENTAL": "1"}),
+    "cargo-debug-noinfo": (["build"], {"CARGO_INCREMENTAL": "1", "CARGO_PROFILE_DEV_DEBUG": "0"}),  # Rattle writes no debug information either
+    "cargo-check": (["check"], {"CARGO_INCREMENTAL": "1"}),
     "cargo-release": (["build", "--release"], {}),
 }
 
@@ -25,6 +26,7 @@ class Service:
         self.start = time.perf_counter()
         self.child = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         self.seen = b""
+        self.peak = 0
     def wait(self):
         while True:
             line = self.child.stdout.readline()
@@ -37,9 +39,10 @@ class Service:
         if not self.wait(): raise RuntimeError(self.seen.decode()[-2000:])
         return time.perf_counter() - start
     def end(self):
+        self.peak = int(re.search(r"VmHWM:\s+(\d+)", open(f"/proc/{self.child.pid}/status").read()).group(1)) / 1024
         self.child.stdin.close()
-        _, _, usage = os.wait4(self.child.pid, 0); self.child.returncode = 0
-        return usage.ru_maxrss / 1024
+        self.child.wait()
+        return self.peak
 
 def main():
     results, failures = {}, {}

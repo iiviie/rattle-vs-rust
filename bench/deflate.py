@@ -47,11 +47,11 @@ def main():
             for driver in drivers[round % len(drivers):] + drivers[:round % len(drivers)]:
                 words = [w for n in NAMES for w in (str(sizes[n]), f"{folder}/{n}{suffix}")]
                 with open(f"{folder}/out", "wb") as out, open(f"{folder}/err", "wb") as err:
-                    child = subprocess.Popen(["taskset", "-c", "1", f"{folder}/{driver}", word, level, *words], stdout=out, stderr=err)
-                    _, status, usage = os.wait4(child.pid, 0); child.returncode = status
+                    child = subprocess.Popen([launcher(), f"{folder}/report", "taskset", "-c", "1", f"{folder}/{driver}", word, level, *words], stdout=out, stderr=err)
+                    child.wait(); _, peak, _, status = map(int, open(f"{folder}/report").read().split())
                 if status: failures[f"{driver} {task}"] = open(f"{folder}/err").read()[-500:] + f" status {status}"; continue
                 lines = [l.split() for l in open(f"{folder}/err").read().splitlines()]
-                data[driver][task]["mib"].append(usage.ru_maxrss / 1024)
+                data[driver][task]["mib"].append(peak / 1024)
                 with open(f"{folder}/out", "rb") as out:
                     for n, (ns, written) in zip(NAMES, lines, strict=True):
                         got = out.read(int(written))

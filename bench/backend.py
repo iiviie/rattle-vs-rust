@@ -22,6 +22,11 @@ def get(port, path):
 def status(pid, field):
     return int(re.search(field + r":\s+(\d+)", open(f"/proc/{pid}/status").read()).group(1)) / 1024
 
+def cpu(pid):
+    """The CPU seconds that the process has used."""
+    fields = open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()
+    return (int(fields[11]) + int(fields[12])) / os.sysconf("SC_CLK_TCK")
+
 def seconds(text):
     number, unit = re.match(r"([\d.]+)(us|ms|s)", text).groups()
     return float(number) * {"us": 1e-6, "ms": 1e-3, "s": 1}[unit]
@@ -39,7 +44,7 @@ def main():
     made = run(["cargo", "build", "--release", "--quiet"], cwd=f"{HERE}/axum", env=environment)
     servers["rust-axum"] = f"{folder}/axum/release/server-axum"; rows["rust-axum"] = {"build_s": made["wall"], "build_mib": made["mib"]}
     for config in servers:
-        rows[config] |= {"bytes": os.path.getsize(servers[config]), "ready_ms": [], "idle_mib": [], "peak_mib": [], "routes": {r: {"rps": [], "p50": [], "p99": [], "errors": 0} for r in ROUTES}}
+        rows[config] |= {"bytes": os.path.getsize(servers[config]), "ready_ms": [], "idle_mib": [], "peak_mib": [], "routes": {r: {"rps": [], "p50": [], "p99": [], "cpu_us": [], "errors": 0} for r in ROUTES}}
     mine, load = halves()
     port = 18100
     for round in range(ROUNDS):
@@ -60,10 +65,12 @@ def main():
                     code, body = get(port, path)
                     body = re.sub(rb'"visits":\d+', b'"visits":N', body)
                     bodies.setdefault(name, {}).setdefault((code, body), set()).add(config)
+                    before = cpu(child.pid)
                     text = subprocess.run(["taskset", "-c", load, "wrk", "-t2", f"-c{CONNECTIONS}", f"-d{SECONDS}s", "--latency", f"http://127.0.0.1:{port}{path}"], capture_output=True, text=True).stdout
                     cell = row["routes"][name]
                     cell["rps"].append(float(re.search(r"Requests/sec:\s+([\d.]+)", text).group(1)))
-                    for q in ("50", "99"): cell["p" + q].append(seconds(re.search(q + r"%\s+(\S+)", text).group(1)) * 1e6)
+                    cell["cpu_us"].append((cpu(child.pid) - before) / int(re.search(r"(\d+) requests in", text).group(1)) * 1e6)
+                    for q in ("50", "99"): cell["p" + q].append(seconds(re.search(rf"^\s+{q}%\s+(\S+)$", text, re.M).group(1)) * 1e6)
                     if "Non-2xx" in text or "Socket errors" in text: cell["errors"] += 1; print(config, name, text, flush=True)
                 row["peak_mib"].append(status(child.pid, "VmHWM"))
             except RuntimeError as error: failures[f"{config} {round}"] = str(error); print(error, flush=True)
@@ -71,7 +78,7 @@ def main():
     for name, seen in bodies.items():
         if len(seen) != 1: failures[f"bodies {name}"] = repr([(code, len(body), sorted(who)) for (code, body), who in seen.items()])
     for config, row in rows.items():
-        print(config, f"idle {statistics.median(row['idle_mib']):.1f} peak {statistics.median(row['peak_mib']):.1f} MiB", " ".join(f"{n}={statistics.median(c['rps']):.0f}/s p99 {statistics.median(c['p99']):.0f}us" for n, c in row["routes"].items()), flush=True)
+        print(config, f"idle {statistics.median(row['idle_mib']):.1f} peak {statistics.median(row['peak_mib']):.1f} MiB", " ".join(f"{n}={statistics.median(c['rps']):.0f}/s p99 {statistics.median(c['p99']):.0f}us cpu {statistics.median(c['cpu_us']):.1f}us" for n, c in row["routes"].items()), flush=True)
     save("backend", {"servers": rows, "failures": failures, "server_cpus": mine, "load_cpus": load})
     print("failures:", failures)
 

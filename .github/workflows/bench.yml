@@ -5,7 +5,7 @@ on:
     inputs:
       jobs:
         description: which to run, each with a space on both sides
-        default: ' runtime build backend '
+        default: ' runtime build backend zlib proofs '
       toolchain_run:
         description: the run of `toolchain` that has the compiler
         default: ''
@@ -93,3 +93,45 @@ jobs:
       matrix:
         machine: [1, 2]
     steps: *measure
+  zlib:
+    needs: [pack]
+    if: ${{ !cancelled() && !failure() && contains(inputs.jobs, ' zlib ') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2]
+    steps: &with_source
+      - uses: actions/checkout@v4
+      - run: ci/runner.sh 16G
+      - uses: actions/download-artifact@v4
+        if: ${{ inputs.toolchain_run != '' }}
+        with:
+          name: toolchain
+          path: /tmp/toolchain
+      - run: ci/setup-bench.sh
+      # Bazel takes the compiler from build/rattle.
+      - if: ${{ inputs.toolchain_run != '' }}
+        run: ci/fetch.sh && install -D ~/rattle-toolchain/rattle ~/rattle/rattle/build/rattle && which bazel
+      - run: |
+          case ${{ github.job }} in
+            zlib) python3 bench/deflate.py ;;
+            proofs) python3 bench/proved.py library; python3 bench/proved.py programs ;;
+          esac
+        env:
+          RESULTS: /tmp/results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ github.job }}-${{ matrix.machine }}
+          path: /tmp/results
+  proofs:
+    needs: [pack]
+    if: ${{ inputs.toolchain_run != '' && !cancelled() && !failure() && contains(inputs.jobs, ' proofs ') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      matrix:
+        machine: [1]
+    steps: *with_source
