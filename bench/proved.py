@@ -11,7 +11,7 @@ BUGS = {
     "one past the end": ("while i < items.len()", "while i <= items.len()"),
     "skips elements": ("i += 1;", "i += 2;"),
 }
-PROGRAMS = ["//tests/first_programs/bank", "//tests/first_programs/word_frequency", "//tests/programs/cat", "//tests/programs/set", "//tests/programs/counter", "//tests/programs/vec/app"]
+PROGRAMS = ["//tests/first_programs/bank", "//tests/first_programs/word_frequency", "//tests/programs/cat", "//tests/programs/set/app", "//tests/programs/counter", "//tests/programs/vec/app"]
 
 def bazel(*words, timeout=5 * 3600):
     start = time.perf_counter()
