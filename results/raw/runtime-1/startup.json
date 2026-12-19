@@ -1,0 +1,103 @@
+{
+ "machine": {
+  "cpu": "AMD EPYC 7763 64-Core Processor",
+  "cores": 4,
+  "kernel": "7.0.0-1020-azure",
+  "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)",
+  "rattle": "3237c1496bb7566637d2bacf51c67d8c984d4e56",
+  "topology": "CPU CORE SOCKET\n  0    0      0\n  1    0      0\n  2    1      0\n  3    1      0"
+ },
+ "data": {
+  "rust-debug": {
+   "build_s": 0.057446683,
+   "build_mib": 184.4375,
+   "bytes": 4537176,
+   "stripped": 337008,
+   "mib": 2.1015625,
+   "us": {
+    "median": 812.0295,
+    "min": 766.324,
+    "max": 1049.03,
+    "n": 300
+   }
+  },
+  "rust-release": {
+   "build_s": 0.054486118,
+   "build_mib": 185.13671875,
+   "bytes": 4536376,
+   "stripped": 336752,
+   "mib": 2.1015625,
+   "us": {
+    "median": 816.2874999999999,
+    "min": 761.485,
+    "max": 1873.743,
+    "n": 300
+   }
+  },
+  "rust-tuned": {
+   "build_s": 2.226310627,
+   "build_mib": 220.12890625,
+   "bytes": 1929968,
+   "stripped": 288736,
+   "mib": 1.85546875,
+   "us": {
+    "median": 799.2660000000001,
+    "min": 753.801,
+    "max": 1084.697,
+    "n": 300
+   }
+  },
+  "rust-checked": {
+   "build_s": 2.213544969,
+   "build_mib": 220.45703125,
+   "bytes": 1929968,
+   "stripped": 288736,
+   "mib": 1.85546875,
+   "us": {
+    "median": 799.456,
+    "min": 751.817,
+    "max": 1133.407,
+    "n": 300
+   }
+  },
+  "rust-static": {
+   "build_s": 2.428288987,
+   "build_mib": 218.76953125,
+   "bytes": 2881176,
+   "stripped": 1156832,
+   "mib": 0.9609375,
+   "us": {
+    "median": 507.904,
+    "min": 469.192,
+    "max": 692.357,
+    "n": 300
+   }
+  },
+  "rattle-dev": {
+   "build_s": 0.010558927,
+   "build_mib": 28.61328125,
+   "bytes": 79136,
+   "stripped": 68248,
+   "mib": 0.25390625,
+   "us": {
+    "median": 323.4515,
+    "min": 294.377,
+    "max": 406.145,
+    "n": 300
+   }
+  },
+  "rattle-o3": {
+   "build_s": 0.088773859,
+   "build_mib": 73.76171875,
+   "bytes": 77784,
+   "stripped": 67848,
+   "mib": 0.25390625,
+   "us": {
+    "median": 321.25300000000004,
+    "min": 288.486,
+    "max": 383.723,
+    "n": 300
+   }
+  }
+ }
+}
