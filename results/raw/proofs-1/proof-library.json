@@ -1,0 +1,20 @@
+{
+ "machine": {
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "cores": 4,
+  "kernel": "7.0.0-1020-azure",
+  "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)",
+  "rattle": "3237c1496bb7566637d2bacf51c67d8c984d4e56",
+  "topology": "CPU CORE SOCKET\n  0    0      0\n  1    0      0\n  2    1      0\n  3    1      0"
+ },
+ "data": {
+  "//library/core": {
+   "s": 394.664568535,
+   "ok": true
+  },
+  "//library/std": {
+   "s": 338.23118497100006,
+   "ok": true
+  }
+ }
+}

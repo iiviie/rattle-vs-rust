@@ -222,3 +222,30 @@ MB/s of plain data, the geometric mean over the 12 files of Silesia, on 2 machin
 | rattle-lean-zip | 252 | 88 | 11 | 665 | 3.123 |
 
 
+## Proof time
+
+| Checked once | Seconds | Passed |
+|---|--:|--:|
+| `//library/core` | 395 | True |
+| `//library/std` | 338 | True |
+
+### Programs, after the library
+
+|  | Seconds | Proved |
+|---|--:|--:|
+| `//tests/first_programs/bank` | 11.0 | True |
+| `//tests/first_programs/word_frequency` | 7.9 | True |
+| `//tests/programs/cat` | 5.2 | True |
+| `//tests/programs/set/app` | 8.0 | True |
+| `//tests/programs/counter` | 7.6 | True |
+| `//tests/programs/vec/app` | 8.4 | True |
+
+## Planted bugs
+
+| Bug | Rust compiles it, with `-D warnings` | A quick test | Then at run time | Rattle builds it |
+|---|--:|--:|--:|--:|
+| none | yes | tests pass | right | yes |
+| wrong comparison | yes | tests pass | wrong answer | **no** |
+| one past the end | yes | tests pass | panics | **no** |
+| skips elements | yes | tests pass | wrong answer | **no** |
+

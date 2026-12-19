@@ -40,9 +40,28 @@ Lower is better, except for requests and MB/s. [All results](RESULTS.md), and [t
 
 **Dropping the run-time checks gained almost nothing.** Proofs let Rattle leave out bounds and overflow checks. In the 8 programs that we wrote both ways, that made 1% of difference on average. The proofs' advantage is being right, not speed.
 
-**The language hardly matters to a web server.** Most of the time goes to the kernel's networking.
+**The language made no difference to this web server.** Requests a second and CPU time for each request were about the same on all four routes. Rattle's server started with less memory and peaked with more.
 
 **Rattle's zlib beat libdeflate, by less than they report.** We saw 1.10x and 1.32x on two machines for decompression. [Their README](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/README.md#demos) says about 1.5x, on another machine and in a preliminary benchmark.
+
+## What the proofs buy
+
+This is Rattle's real advantage, and it has nothing to do with speed. We wrote [two small functions](bench/proved) in both languages, a filter and a search, and planted one bug at a time.
+
+| Bug | Rust compiles it, with `-D warnings` | A quick test | In use | Rattle builds it |
+|---|---|---|---|---|
+| None | yes | passes | right | yes, in 4.1 s |
+| `<=` in place of `<` | yes | passes | wrong answer | **no** |
+| Reads one past the end | yes | passes | panics | **no** |
+| Skips every other item | yes | passes | wrong answer | **no** |
+
+Each time, Rattle named the line that it couldn't prove. We made the quick test weak on purpose, and a thorough one would find these bugs too. The difference is that a proof covers every input, without anyone having to think of it.
+
+It has a price:
+
+- **More to write.** The Rattle crate is 104 lines, many of them imports, and the same functions are 22 lines of Rust. It comes from Rattle's own guide for AI models.
+- **More time.** Each check took 3 to 4 seconds, and Rust rebuilt its version in 0.08. Checking Rattle's standard library takes about 12 minutes on 4 cores, once. Six of Rattle's sample programs then took 5 to 11 seconds each.
+- **More to trust.** The contract has to say what you meant, and [the tools have known holes](docs/how-rattle-differs.md#what-to-know-before-trusting-it).
 
 ## Is the comparison fair?
 
@@ -50,7 +69,7 @@ Lower is better, except for requests and MB/s. [All results](RESULTS.md), and [t
 - **Same checks.** "Rust" above is at `-O3` with fat LTO, one codegen unit, `panic=abort`, AVX2 and overflow checks, as Rattle has them. Plain `--release` is in the results, and comes out about the same.
 - **Generated code for builds.** The programs for the build times are up to 200 similar modules. Real projects, with macros and dependencies, may differ.
 - **Shared machines.** We used GitHub's 4-core runners, which vary. Both languages take turns on one machine, and we compare only within it.
-- **No proofs in these times.** A proved build is a different and much slower thing.
+- **No proofs in these times.** Proved builds take seconds to minutes, as above.
 - **No frontend in the browser.** Rattle has no WebAssembly target, so we measured server-rendered HTML, a virtual DOM diff and software rendering.
 
 ## Reproduce it

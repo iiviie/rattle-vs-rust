@@ -1,0 +1,120 @@
+{
+ "machine": {
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "cores": 4,
+  "kernel": "7.0.0-1020-azure",
+  "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)",
+  "rattle": "3237c1496bb7566637d2bacf51c67d8c984d4e56",
+  "topology": "CPU CORE SOCKET\n  0    0      0\n  1    0      0\n  2    1      0\n  3    1      0"
+ },
+ "data": {
+  "bugs": {
+   "none": {
+    "rust": {
+     "compiles": true,
+     "s": 0.784214172,
+     "tests": "tests pass",
+     "outcome": "right"
+    },
+    "rattle": {
+     "accepts": true,
+     "s": 4.083222447000026,
+     "says": []
+    }
+   },
+   "wrong comparison": {
+    "rust": {
+     "compiles": true,
+     "s": 0.077155184,
+     "tests": "tests pass",
+     "outcome": "wrong answer"
+    },
+    "rattle": {
+     "accepts": false,
+     "s": 3.8251308189999236,
+     "says": [
+      "ERROR: /home/runner/rattle/rattle/ours/sift/BUILD.bazel:4:15: Checking the theorem of //ours/sift:sift failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //ours/sift:sift) bazel-out/k8-fastbuild/bin/rattle theorem --crate-name sift --output bazel-out/k8-fastbuild/bin/ours/sift/sift.theorem --threads 12 --logic-hashes bazel-out/k8-fastbuild/bin/bazel/logic.hashes --logic ... (remaining 109 arguments skipped)",
+      "error: `small` has goals that its tactic doesn't prove",
+      "goal loop-x-preserved, line 11 : small.loop-x { this-call = this-call; args = args; items = args.items; limit = args.limit; kept = if-x-limit.kept; x-iterator = borrow-next.new; kept-initial = new-kept.result; x-iterator-initial = into_iter.result; target = target; }",
+      "if a goal is false, fix the code, its contract or an invariant",
+      "otherwise answer each goal in proofs/, like this:",
+      "from Rattle.sift.crate.needs use small-loop-x-preserved-goal",
+      "pub small-loop-x-preserved {\ud835\udcc1} : small-loop-x-preserved-goal {\ud835\udcc1}",
+      "found 1 error"
+     ]
+    }
+   },
+   "one past the end": {
+    "rust": {
+     "compiles": true,
+     "s": 0.076915401,
+     "tests": "tests pass",
+     "outcome": "panics"
+    },
+    "rattle": {
+     "accepts": false,
+     "s": 3.142925470000023,
+     "says": [
+      "ERROR: /home/runner/rattle/rattle/ours/sift/BUILD.bazel:4:15: Checking the theorem of //ours/sift:sift failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //ours/sift:sift) bazel-out/k8-fastbuild/bin/rattle theorem --crate-name sift --output bazel-out/k8-fastbuild/bin/ours/sift/sift.theorem --threads 12 --logic-hashes bazel-out/k8-fastbuild/bin/bazel/logic.hashes --logic ... (remaining 109 arguments skipped)",
+      "error: `find` has goals that its tactic doesn't prove",
+      "goal in_bounds-items, line 26 : loop-i.i < (length args.items.now)",
+      "goal loop-i-smaller, line 25 : (find.loop-i-measure { args = { items = args.items.now; key = args.key; }; items = args.items.now; key = args.key; i = i.result; }) < (find.loop-i-measure { args = { items = args.items.now; key = args.key; }; items = args.items.now; key = args.key; i = loop-i.i; })",
+      "if a goal is false, fix the code, its contract or an invariant",
+      "otherwise answer each goal in proofs/, like this:",
+      "from Rattle.sift.crate.needs use find-in_bounds-items-goal",
+      "pub find-in_bounds-items {\ud835\udcc1} : find-in_bounds-items-goal {\ud835\udcc1}",
+      "found 1 error"
+     ]
+    }
+   },
+   "skips elements": {
+    "rust": {
+     "compiles": true,
+     "s": 0.077927908,
+     "tests": "tests pass",
+     "outcome": "wrong answer"
+    },
+    "rattle": {
+     "accepts": false,
+     "s": 3.0959447720000526,
+     "says": [
+      "ERROR: /home/runner/rattle/rattle/ours/sift/BUILD.bazel:4:15: Checking the theorem of //ours/sift:sift failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //ours/sift:sift) bazel-out/k8-fastbuild/bin/rattle theorem --crate-name sift --output bazel-out/k8-fastbuild/bin/ours/sift/sift.theorem --threads 12 --logic-hashes bazel-out/k8-fastbuild/bin/bazel/logic.hashes --logic ... (remaining 109 arguments skipped)",
+      "error: `find` has goals that its tactic doesn't prove",
+      "goal loop-i-preserved, line 25 : find.loop-i { this-call = this-call; args = args; items = args.items; key = args.key; i = i.result; i-initial = 0; target = target; }",
+      "if a goal is false, fix the code, its contract or an invariant",
+      "otherwise answer each goal in proofs/, like this:",
+      "from Rattle.sift.crate.needs use find-loop-i-preserved-goal",
+      "pub find-loop-i-preserved {\ud835\udcc1} : find-loop-i-preserved-goal {\ud835\udcc1}",
+      "found 1 error"
+     ]
+    }
+   }
+  },
+  "programs": {
+   "//tests/first_programs/bank": {
+    "s": 11.034658378000017,
+    "ok": true
+   },
+   "//tests/first_programs/word_frequency": {
+    "s": 7.866421241000012,
+    "ok": true
+   },
+   "//tests/programs/cat": {
+    "s": 5.151383963999933,
+    "ok": true
+   },
+   "//tests/programs/set/app": {
+    "s": 7.990165292000029,
+    "ok": true
+   },
+   "//tests/programs/counter": {
+    "s": 7.640986582000096,
+    "ok": true
+   },
+   "//tests/programs/vec/app": {
+    "s": 8.438544371000035,
+    "ok": true
+   }
+  }
+ }
+}
