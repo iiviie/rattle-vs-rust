@@ -139,7 +139,7 @@ def main():
         write(f"m{n}.rs", MODULE.format(n=n, a=n % 7 + 5, b=n % 5 + 2, c=n % 11 + 20))
     write("common.rs", COMMON)
     write("main.rs", "mod common;\n" + "".join(f"mod m{n};\n" for n in range(count)) +
-          "\nfn main() {\n    let mut sum = 1u64;\n" + "".join(f"    sum = m{n}::run(sum);\n" for n in range(count)) + '    println!("{}", sum);\n}\n')
+          "\nfn main() {\n    let mut sum = 1u64;\n" + "".join(f"    sum = common::mix(sum, m{n}::run(sum));\n" for n in range(count)) + '    println!("{}", sum);\n}\n')
     with open(os.path.join(folder, "Cargo.toml"), "w") as f:
         f.write('[package]\nname = "app"\nversion = "0.0.0"\nedition = "2024"\n\n[workspace]\n')
     print(lines)
